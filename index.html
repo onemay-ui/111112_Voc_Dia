@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>111-112學年度 四技二專英文模擬測驗 (正式版 - 分卷模式)</title>
+    <style>
+        body {
+            font-family: "Microsoft JhengHei", Arial, sans-serif;
+            background-color: #f4f6f9;
+            color: #333;
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 20px;
+        }
+        .section-header {
+            background-color: #eaf2f8;
+            color: #2980b9;
+            padding: 15px;
+            margin: 30px 0 20px 0;
+            border-left: 5px solid #3498db;
+            font-size: 1.3em;
+            font-weight: bold;
+        }
+        .input-group {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        input[type="text"] {
+            padding: 10px;
+            font-size: 16px;
+            width: 250px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            font-size: 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        .question-block {
+            margin-bottom: 30px;
+            padding: 15px;
+            border: 1px solid #eee;
+            border-radius: 4px;
+        }
+        .question-text {
+            font-weight: bold;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+        .options label {
+            display: block;
+            margin: 8px 0;
+            cursor: pointer;
+            padding: 5px;
+        }
+        .options label:hover {
+            background-color: #f9f9f9;
+        }
+        .hidden {
+            display: none;
+        }
+        .result-area {
+            margin-top: 30px;
+        }
+        .score-board {
+            text-align: center;
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #e74c3c;
+            padding: 20px;
+            background: #fff5f5;
+            border: 1px solid #ffdcdc;
+            margin-bottom: 30px;
+        }
+        .review-item {
+            margin-bottom: 20px;
+            padding: 15px;
+            border-left: 4px solid #ddd;
+            background: #fafafa;
+        }
+        .review-item.correct {
+            border-left-color: #2ecc71;
+        }
+        .review-item.wrong {
+            border-left-color: #e74c3c;
+        }
+        .translation {
+            margin-top: 10px;
+            color: #666;
+            font-size: 0.95em;
+            border-top: 1px dashed #ccc;
+            padding-top: 5px;
+        }
+        .correct-answer-text {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+        .user-answer-text {
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container" id="start-screen">
+    <h1>英文模擬測驗 (正式版)</h1>
+    <div style="text-align: center; margin-bottom: 30px;">
+        <p>範圍：111、112學年度四技二專統一入學測驗</p>
+        <p>題型：包含 <strong>字彙題</strong> 與 <strong>對話題</strong> (分區隨機出題)</p>
+        <p>說明：請輸入姓名開始測驗。交卷後將顯示分數與解析。</p>
+    </div>
+    <div class="input-group">
+        <input type="text" id="student-name" placeholder="請輸入學生姓名">
+    </div>
+    <div style="text-align: center;">
+        <button onclick="startQuiz()">開始測驗</button>
+    </div>
+</div>
+
+<div class="container hidden" id="quiz-screen">
+    <h1 id="quiz-header">測驗中</h1>
+    <div id="questions-container"></div>
+    <div style="text-align: center; margin-top: 30px;">
+        <button onclick="submitQuiz()">交卷並查看結果</button>
+    </div>
+</div>
+
+<div class="container hidden" id="result-screen">
+    <h1>測驗結果</h1>
+    <div class="score-board" id="score-display"></div>
+    <div id="review-container"></div>
+    <div style="text-align: center; margin-top: 20px;">
+        <button onclick="location.reload()">重新測驗</button>
+    </div>
+</div>
+
+<script>
+    // --- 題目資料庫 (已分類) ---
+
+    // 1. 字彙題資料庫
+    const rawVocabQuestions = [
+        {
+            q: "It is a big ______ for people in this small town to learn that the only movie theater is going to shut down next month.",
+            options: ["(A) cable", "(B) shock", "(C) tube", "(D) zone"],
+            ans: 1,
+            trans: "對這個小鎮的人來說，得知唯一的電影院下個月要關閉是一個巨大的**震驚(shock)**。"
+        },
+        {
+            q: "The animal rights group is going to ______ a party to raise money for street cats.",
+            options: ["(A) break", "(B) fight", "(C) hold", "(D) spell"],
+            ans: 2,
+            trans: "動物權益團體將**舉辦(hold)**一場派對來為流浪貓募款。"
+        },
+        {
+            q: "I have ______ finished writing the novel, and I'm going to complete the last chapter tonight.",
+            options: ["(A) almost", "(B) already", "(C) always", "(D) altogether"],
+            ans: 0,
+            trans: "我**幾乎(almost)**寫完這本小說了，今晚我將完成最後一章。"
+        },
+        {
+            q: "In some countries, looking at someone in the eye for too long is considered ______, so you should avoid doing it.",
+            options: ["(A) basic", "(B) classical", "(C) legal", "(D) rude"],
+            ans: 3,
+            trans: "在某些國家，注視某人眼睛太久被認為是**無禮的(rude)**，所以你應該避免這樣做。"
+        },
+        {
+            q: "If you keep blowing air into the balloon, it will ______ with a loud bang.",
+            options: ["(A) aim", "(B) burst", "(C) explore", "(D) shine"],
+            ans: 1,
+            trans: "如果你持續對氣球吹氣，它將會伴隨一聲巨響而**爆裂(burst)**。"
+        },
+        {
+            q: "The boss agreed to increase workers' ______ so they can make more money to improve their life.",
+            options: ["(A) permits", "(B) risks", "(C) scales", "(D) wages"],
+            ans: 3,
+            trans: "老闆同意增加工人的**薪資(wages)**，這樣他們可以賺更多錢來改善生活。"
+        },
+        {
+            q: "Since my teeth are very ______ to sweets, I don't eat candies and cookies.",
+            options: ["(A) attractive", "(B) effective", "(C) positive", "(D) sensitive"],
+            ans: 3,
+            trans: "因為我的牙齒對甜食非常**敏感(sensitive)**，我不吃糖果和餅乾。"
+        },
+        {
+            q: "Amy's proposal to get funding from the school did not meet any ______, so she got all the money she needed for her project.",
+            options: ["(A) appreciation", "(B) gratitude", "(C) resistance", "(D) sympathy"],
+            ans: 2,
+            trans: "艾咪向學校爭取資金的提案沒有遇到任何**阻力(resistance)**，所以她獲得了專案所需的所有資金。"
+        },
+        {
+            q: "William's mother was seriously hurt in the car accident; she will have to stay in the hospital for a while.",
+            options: ["(A) badly", "(B) cheaply", "(C) hardly", "(D) shortly"],
+            ans: 0,
+            trans: "威廉的母親在車禍中受傷**嚴重(badly)**；她必須在醫院待上一陣子。"
+        },
+        {
+            q: "I'm sorry that I don't have any spare money to lend you. I spent all my money buying a new cellphone for my mom.",
+            options: ["(A) extra", "(B) hot", "(C) quick", "(D) soft"],
+            ans: 0,
+            trans: "很抱歉我沒有任何**多餘的(extra)**錢可以借你。我把錢都花在買新手機給我媽了。"
+        },
+        {
+            q: "We had better leave early to ______ the heavy traffic to get home on time.",
+            options: ["(A) avoid", "(B) drop", "(C) invite", "(D) mind"],
+            ans: 0,
+            trans: "我們最好早點出發以**避開(avoid)**繁忙的交通，準時回家。"
+        },
+        {
+            q: "Anny's grandson is always full of ______ and wants to go to the park every day.",
+            options: ["(A) energy", "(B) hurry", "(C) identity", "(D) safety"],
+            ans: 0,
+            trans: "安妮的孫子總是充滿**活力(energy)**，每天都想去公園。"
+        },
+        {
+            q: "I've put on so much weight recently that these jeans are too ______ for me to wear now.",
+            options: ["(A) loose", "(B) ripe", "(C) swift", "(D) tight"],
+            ans: 3,
+            trans: "我最近胖了太多，這條牛仔褲現在對我來說太**緊(tight)**穿不下了。"
+        },
+        {
+            q: "My boss totally accepted my suggestion and kept nodding to ______ his full agreement.",
+            options: ["(A) deny", "(B) excuse", "(C) forget", "(D) indicate"],
+            ans: 3,
+            trans: "我的老闆完全接受了我的建議，並不停點頭以**表示(indicate)**他完全同意。"
+        },
+        {
+            q: "To protect your head, when you ride a motorcycle, you must wear a ______.",
+            options: ["(A) beard", "(B) helmet", "(C) necklace", "(D) tie"],
+            ans: 1,
+            trans: "騎摩托車時，為了保護頭部，你必須戴**安全帽(helmet)**。"
+        },
+        {
+            q: "David's ______ hair color is brown, but he recently dyed it purple.",
+            options: ["(A) ancient", "(B) historical", "(C) natural", "(D) opposite"],
+            ans: 2,
+            trans: "大衛**天生的(natural)**髮色是棕色，但他最近把它染成了紫色。"
+        },
+        {
+            q: "We got train seats for the Lunar New Year season as we planned ______ and made our reservation once tickets went on sale.",
+            options: ["(A) ahead", "(B) almost", "(C) either", "(D) even"],
+            ans: 0,
+            trans: "我們買到了農曆新年的火車座位，因為我們**提前(ahead)**計畫，一開賣就預訂了。"
+        },
+        {
+            q: "To ease his pressure, Mr. Hung decided to listen to bedtime music for ______.",
+            options: ["(A) presentation", "(B) publication", "(C) relaxation", "(D) reputation"],
+            ans: 2,
+            trans: "為了減輕壓力，洪先生決定聽睡前音樂來**放鬆(relaxation)**。"
+        },
+        {
+            q: "The police pursued the bank robber through the streets last night. (選出 pursued 同義字)",
+            options: ["(A) begged", "(B) chased", "(C) praised", "(D) treated"],
+            ans: 1,
+            trans: "警方昨晚在街道上**追捕(pursued/chased)**銀行搶匪。"
+        },
+        {
+            q: "I have looked through the records extensively, but couldn't find anything about the person you mentioned. (選出 extensively 同義字)",
+            options: ["(A) eventually", "(B) marginally", "(C) occasionally", "(D) thoroughly"],
+            ans: 3,
+            trans: "我**廣泛地/徹底地(extensively/thoroughly)**查閱了記錄，但找不到你提到的人。"
+        }
+    ];
+
+    // 2. 對話題資料庫
+    const rawDialogueQuestions = [
+        {
+            q: "Anita: There's a famous Chinese restaurant across the road. They serve the best Peking duck.<br>Sergio: Yes, I used to go there every week before I moved away from here.<br>Anita: I really want to try their Peking duck. ______<br>Sergio: Once in a long while.",
+            options: ["(A) Is it far away from here?", "(B) Does it really taste good?", "(C) Have you ever been there?", "(D) Do you still go there often?"],
+            ans: 3,
+            trans: "Anita: 我很想嘗嘗他們的烤鴨。**你還常去那裡嗎？**<br>Sergio: 偶爾才去一次。"
+        },
+        {
+            q: "Betty: Hello. I'm calling about your ad for the five-room rental apartment. Is it still available?<br>Manager: Yes, it is. ______<br>Betty: Yes. I'd like to. Can you tell me the address?",
+            options: ["(A) Would you like to see it?", "(B) Where did you see the ad?", "(C) When do you want to see it?", "(D) Will your friend come with you?"],
+            ans: 0,
+            trans: "Manager: 是的，還有空房。**妳想要看看嗎？**<br>Betty: 是的，我想。"
+        },
+        {
+            q: "Alex: I'm interested in buying an electric car.<br>Sales: Good choice...<br>Alex: What if I want to leave the city? How far can I go before I need to charge the car?<br>Sales: ______",
+            options: ["(A) It has gone too far.", "(B) You have no choice.", "(C) It has a range of 200 kilometers.", "(D) As far as I know, there's no charge."],
+            ans: 2,
+            trans: "Alex: 在我需要充電前可以跑多遠？<br>Sales: **它的續航力有200公里。**"
+        },
+        {
+            q: "Jane: ...I also saw the Mona Lisa.<br>Roy: You mean da Vinci's Mona Lisa? I saw it at the Louvre.<br>Jane: ______",
+            options: ["(A) No way!", "(B) That's the one.", "(C) You're lucky!", "(D) Don't mention it."],
+            ans: 1,
+            trans: "Roy: 妳是說達文西的蒙娜麗莎嗎？我在羅浮宮看過。<br>Jane: **就是那一幅。**"
+        },
+        {
+            q: "David: Really? You know him?<br>Annie: He's talented, strong and of course, very cute. He's even won an Olympic medal!<br>David: Wow! You really know him, huh? ______",
+            options: ["(A) How did you meet him?", "(B) What does he really like?", "(C) What do you like about him?", "(D) How did he know about judo?"],
+            ans: 2,
+            trans: "David: 哇！妳真的懂他耶？**妳喜歡他哪一點？** (根據上下文 Annie 列舉了他的優點)"
+        },
+        {
+            q: "Jimmy: I need to support myself through school.<br>Ms. King: I see. ______<br>Jimmy: I can type pretty fast.",
+            options: ["(A) How soon do you need the job?", "(B) What kind of skills do you have?", "(C) What kind of support do you need?", "(D) What do you know about the school?"],
+            ans: 1,
+            trans: "Ms. King: 我了解。**你有什麼樣的技能？**<br>Jimmy: 我打字蠻快的。"
+        },
+        {
+            q: "Secretary: Hello, Dean's office, may I help you?<br>Jack: Good morning, Sir. I'm looking for Dr. Huang.<br>Secretary: ______<br>Jack: OK. Could you let him know that Jack, his student, would like to make an appointment with him?<br>Secretary: Sure, let me check his schedule.",
+            options: ["(A) I'm sorry there's no such person here.", "(B) I'm sorry you dialed the wrong number.", "(C) I'm afraid he doesn't work here anymore.", "(D) I'm afraid he's not in the office right now."],
+            ans: 3,
+            trans: "Secretary: **恐怕他現在不在辦公室。**<br>Jack: 好的，能請您轉告他我想預約時間嗎？"
+        },
+        {
+            q: "Ms. Lin: Ms. Ting, Stella's ballet show yesterday was terrific. She is great.<br>Ms. Ting: ______ Since she was seven.<br>Ms. Lin: I can't believe it. She must be a genius.",
+            options: ["(A) How often did she practice ballet?", "(B) How long has she been learning ballet?", "(C) How old do people start learning ballet?", "(D) How much will you pay for a ballet show?"],
+            ans: 1,
+            trans: "Ms. Ting: **她學芭蕾多久了？**<br>Ms. Lin: 自從她七歲開始。"
+        },
+        {
+            q: "Angel: Have you ever met new friends online?<br>Teddy: Yes, I have. We still keep in touch now.<br>Angel: How did you meet them?<br>Teddy: ______",
+            options: ["(A) I joined an online group.", "(B) I met them at school.", "(C) They met new friends on the street.", "(D) They called me last night."],
+            ans: 0,
+            trans: "Angel: 你是怎麼認識他們的？<br>Teddy: **我加入了一個線上群組。**"
+        },
+        {
+            q: "Father: OK! We are ready to start baking a cake. We need to find some things first.<br>Son: So, what should I get?<br>Father: Well, ______<br>Son: Oh! Sorry, I drank the whole bottle yesterday!",
+            options: ["(A) the cake is baking now.", "(B) I need two cups of milk.", "(C) go get some flour for me.", "(D) we need 50 grams of butter."],
+            ans: 1,
+            trans: "Father: 嗯，**我需要兩杯牛奶。**<br>Son: 噢！抱歉，我昨天把整瓶喝光了！"
+        },
+        {
+            q: "Judy: OK, here's your tea. But no snacks, as you wanted.<br>Tina: Oh, thanks.<br>Judy: ______ I have some homemade cookies left. My mom made them.<br>Tina: Oh, no thanks. I'm fine. I'm really full.",
+            options: ["(A) Are you sure I cannot eat any cookies?", "(B) Do you know you shouldn't eat too much?", "(C) Are you sure you don't want anything to eat?", "(D) Do you know you should buy something for me?"],
+            ans: 2,
+            trans: "Judy: **妳確定妳不想吃點東西嗎？** 我還有剩下一些手工餅乾。"
+        },
+        {
+            q: "Ann: Virtual reality? ______<br>Ken: You have to put on a headset, and when the game is turned on, you feel like you are actually in the game.",
+            options: ["(A) How does it work?", "(B) What did you see?", "(C) When was it set up?", "(D) Where have you been?"],
+            ans: 0,
+            trans: "Ann: 虛擬實境？**那是怎麼運作的？**<br>Ken: 你必須戴上頭戴式裝置..."
+        },
+        {
+            q: "Ted: Do you want to jog around the track one more time?<br>...<br>Ted: If you're tired, you can wait here for me...<br>Sue: ______",
+            options: ["(A) Don't worry about me.", "(B) Please cover your tracks.", "(C) No, I'll be waiting here.", "(D) Yes, you're tired of jogging."],
+            ans: 0,
+            trans: "Ted: 如果妳累了可以在這等我...<br>Sue: **別擔心我** (意指我可以繼續跑/或我在這等沒關係，配合上下文A最合理)。"
+        },
+        {
+            q: "Tour agent: Welcome to Fun Travel, ma'am. My name is Willy. How may I help you?<br>Alice: I'm here to get more information about your travel special.<br>Tour agent: Good. ______<br>Alice: I'd like to go in June, I think.",
+            options: ["(A) What do you want to see?", "(B) When do you plan to travel?", "(C) How is the weather in June?", "(D) Where would you like to go?"],
+            ans: 1,
+            trans: "Tour agent: 好的。**您計畫何時旅遊？**<br>Alice: 我想大概是六月。"
+        },
+        {
+            q: "Ann: Many adults also enjoy animation, just like children do.<br>Dan: Really? I guess I should go and see if I like it.<br>...<br>Dan: ______ (Implied question)",
+            options: ["(A) Isn't that just for children?", "(B) [Context Missing]", "(C) [Context Missing]", "(D) [Context Missing]"],
+            ans: 0,
+            trans: "Dan: **那不是只有小孩子看的嗎？**<br>Ann: 完全不是。很多大人也喜歡動畫。"
+        },
+        {
+            q: "Bank clerk: May I help you?<br>Simon: Yes, where should I go to ask for a loan?<br>Bank clerk: ______ He's on the second floor.",
+            options: ["(A) How much do you plan to ask for?", "(B) What is the interest rate next year?", "(C) I'm afraid that we don't offer any loans this year.", "(D) The manager in the loan department can help you."],
+            ans: 3,
+            trans: "Bank clerk: **貸款部門的經理可以協助您。** 他在二樓。"
+        },
+        {
+            q: "Husband: I like the one near the post office. The best thing is it has a free parking space.<br>Wife: ______ I think the one near the train station is better...<br>Husband: Yeah, you're right.",
+            options: ["(A) We can rest in the park.", "(B) But we don't have a car.", "(C) It's the best choice to make.", "(D) But it's not cheap to park there."],
+            ans: 1,
+            trans: "Wife: **但是我們沒有車啊。** 我覺得火車站附近那個比較好。"
+        },
+        {
+            q: "Tim: What kind of vacation do you like the best?<br>Kelly: ______ I'm dog-tired. I need a break! I just want to go to the beach, and do absolutely nothing.",
+            options: ["(A) A lazy vacation, of course.", "(B) A shopping vacation is great.", "(C) I like to go on business trips.", "(D) I like to work and save money."],
+            ans: 0,
+            trans: "Kelly: **當然是慵懶的假期。** 我累壞了，我只想去海邊什麼都不做。"
+        },
+        {
+            q: "Manager: Lin's steak house. How may I help you?<br>Mr. White: Hi, ______<br>Manager: Just a minute... Yes, I have your booking here. It's 6:30 p.m.",
+            options: ["(A) I heard that you've just updated the menu.", "(B) I just want to check if you are open this Friday.", "(C) I'd like to book a table for two by the window.", "(D) I made a reservation under James White tonight."],
+            ans: 3,
+            trans: "Mr. White: 嗨，**我今晚有用 James White 的名字訂位。**"
+        }
+    ];
+
+    let currentQuestions = [];
+    let vocabCount = 0; // 記錄字彙題數量，用於分隔點
+    let userAnswers = {};
+
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+    }
+
+    function startQuiz() {
+        const name = document.getElementById("student-name").value.trim();
+        if (!name) {
+            alert("請輸入姓名！");
+            return;
+        }
+
+        // 分別複製並打亂兩個題庫
+        let vocabShuffled = JSON.parse(JSON.stringify(rawVocabQuestions));
+        let dialogueShuffled = JSON.parse(JSON.stringify(rawDialogueQuestions));
+        
+        shuffleArray(vocabShuffled);
+        shuffleArray(dialogueShuffled);
+
+        // 記錄字彙題數量，用來判斷何時插入第二部分的標題
+        vocabCount = vocabShuffled.length;
+
+        // 合併題目 (先字彙，後對話)
+        currentQuestions = [...vocabShuffled, ...dialogueShuffled];
+        userAnswers = {};
+
+        // 顯示測驗畫面
+        document.getElementById("start-screen").classList.add("hidden");
+        document.getElementById("quiz-screen").classList.remove("hidden");
+        document.getElementById("quiz-header").innerText = `測驗中 - 考生：${name}`;
+
+        renderQuestions();
+        window.scrollTo(0, 0);
+    }
+
+    function renderQuestions() {
+        const container = document.getElementById("questions-container");
+        container.innerHTML = "";
+
+        currentQuestions.forEach((q, index) => {
+            // 插入第一部分標題
+            if (index === 0) {
+                const header1 = document.createElement("div");
+                header1.className = "section-header";
+                header1.innerText = "一、選擇題 (字彙題)";
+                container.appendChild(header1);
+            }
+
+            // 插入第二部分標題 (當索引等於字彙題數量時，代表進入對話題)
+            if (index === vocabCount) {
+                const header2 = document.createElement("div");
+                header2.className = "section-header";
+                header2.innerText = "二、對話題";
+                container.appendChild(header2);
+            }
+
+            const block = document.createElement("div");
+            block.className = "question-block";
+            
+            let html = `<div class="question-text">${index + 1}. ${q.q}</div><div class="options">`;
+            q.options.forEach((opt, optIndex) => {
+                html += `<label><input type="radio" name="q${index}" value="${optIndex}"> ${opt}</label>`;
+            });
+            html += `</div>`;
+            block.innerHTML = html;
+            container.appendChild(block);
+        });
+    }
+
+    function submitQuiz() {
+        // 檢查是否全部作答
+        let unanswered = [];
+        currentQuestions.forEach((q, index) => {
+            const selected = document.querySelector(`input[name="q${index}"]:checked`);
+            if (!selected) {
+                unanswered.push(index + 1);
+            } else {
+                userAnswers[index] = parseInt(selected.value);
+            }
+        });
+
+        if (unanswered.length > 0) {
+            if (!confirm(`您還有第 ${unanswered.join(", ")} 題尚未作答，確定要交卷嗎？`)) {
+                return;
+            }
+        }
+
+        // 計算分數
+        let correctCount = 0;
+        currentQuestions.forEach((q, index) => {
+            if (userAnswers[index] === q.ans) {
+                correctCount++;
+            }
+        });
+
+        const score = Math.round((correctCount / currentQuestions.length) * 100);
+        const name = document.getElementById("student-name").value;
+
+        // 顯示結果
+        document.getElementById("quiz-screen").classList.add("hidden");
+        document.getElementById("result-screen").classList.remove("hidden");
+        
+        const scoreBoard = document.getElementById("score-display");
+        scoreBoard.innerHTML = `考生：${name}<br>得分：${score} 分`;
+
+        renderReview();
+        window.scrollTo(0, 0);
+    }
+
+    function renderReview() {
+        const container = document.getElementById("review-container");
+        container.innerHTML = "";
+
+        currentQuestions.forEach((q, index) => {
+             // 插入檢討區塊的標題 (與測驗時相同邏輯)
+            if (index === 0) {
+                const header1 = document.createElement("div");
+                header1.className = "section-header";
+                header1.innerText = "一、選擇題 (字彙題)";
+                container.appendChild(header1);
+            }
+            if (index === vocabCount) {
+                const header2 = document.createElement("div");
+                header2.className = "section-header";
+                header2.innerText = "二、對話題";
+                container.appendChild(header2);
+            }
+
+            const userAnsVal = userAnswers[index];
+            const isCorrect = userAnsVal === q.ans;
+            
+            const div = document.createElement("div");
+            div.className = `review-item ${isCorrect ? "correct" : "wrong"}`;
+            
+            const userAnsText = (userAnsVal !== undefined) ? q.options[userAnsVal] : "未作答";
+            const correctAnsText = q.options[q.ans];
+
+            div.innerHTML = `
+                <div class="question-text">${index + 1}. ${q.q}</div>
+                <div style="margin: 5px 0;">
+                    您的答案：<span class="${isCorrect ? 'correct-answer-text' : 'user-answer-text'}" style="color: ${isCorrect ? '#2ecc71' : 'red'}">${userAnsText}</span>
+                    ${!isCorrect ? `<br>正確答案：<span class="correct-answer-text">${correctAnsText}</span>` : ''}
+                </div>
+                <div class="translation">
+                    <strong>中文解析：</strong> ${q.trans}
+                </div>
+            `;
+            container.appendChild(div);
+        });
+    }
+</script>
+
+</body>
+</html>
